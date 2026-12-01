@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Priya Taylor — माप वही</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#e11d48" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #f8fafc; overscroll-behavior-y: contain; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased select-none">
+
+  <div class="min-h-screen max-w-2xl mx-auto bg-white shadow-sm border-x border-slate-100 pb-12">
+
+    <!-- ==================== STICKY TOP HEADER: SEARCH + ADD (+) ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-3.5 py-3 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold text-slate-900 leading-tight">Priya Taylor — माप वही</h1>
+            <p id="total-customers-badge" class="text-[11px] font-semibold text-slate-400">0 Customers Saved (A–Z)</p>
+          </div>
+        </div>
+
+        <button onclick="openBackupModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 active:scale-95 transition">
+          Backup
+        </button>
+      </div>
+
+      <!-- SEARCH BAR + PLUS (+) BUTTON SIDE BY SIDE -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+          </svg>
+          <input type="text" id="search-input" oninput="renderCustomerList()" placeholder="Search customer name..."
+            class="w-full pl-10 pr-8 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition" />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
+        </div>
+
+        <button onclick="openFormModal()" aria-label="Add New Customer Measurement"
+          class="h-11 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold text-sm shadow-md shadow-rose-600/25 flex items-center gap-1.5 shrink-0 transition">
+          <span class="text-xl leading-none">+</span>
+          <span>Add</span>
+        </button>
+      </div>
+
+      <!-- ALPHABET QUICK-JUMP BAR -->
+      <div id="alphabet-bar" class="flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+    </header>
+
+    <!-- ==================== ALPHABETICAL CUSTOMER DIRECTORY ==================== -->
+    <main id="customer-list-container" class="p-3.5 space-y-4"></main>
+  </div>
+
+  <!-- ==================== 1. ADD / EDIT MEASUREMENT BOTTOM SHEET ==================== -->
+  <div id="form-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl max-h-[94vh] overflow-y-auto p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 id="form-modal-title" class="text-lg font-extrabold text-slate-900">नवीन माप (New Measurement)</h2>
+          <p id="auto-date-preview" class="text-xs font-bold text-rose-600 mt-0.5"></p>
+        </div>
+        <button onclick="closeFormModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="measurement-form" class="space-y-4">
+        <input type="hidden" id="edit-record-id" />
+
+        <!-- CUSTOMER NAME ONLY -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Customer Name (ग्राहकाचे नाव) *</label>
+          <input type="text" id="cust-name" required placeholder="e.g., Sunita Patil"
+            class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base font-bold focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white" />
+        </div>
+
+        <!-- 7 MARATHI PURE-NUMBER INCH MEASUREMENTS -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">माप (फक्त अंक भरा / Pure Numbers Only)</label>
+          <div id="marathi-fields-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- डिझाईन (DESIGN - TEXT INPUT) -->
+        <div>
+          <label class="block text-sm font-extrabold text-slate-800 mb-1">डिझाईन (Design)</label>
+          <textarea id="design-notes" rows="3" placeholder="e.g., Boat neck, back latkan, golden piping..."
+            class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white"></textarea>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-extrabold text-base shadow-lg shadow-rose-600/25 transition">
+          Save Measurement (माप सेव्ह करा)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. CUTTING TABLE FULL VIEW MODAL ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl max-h-[94vh] overflow-y-auto p-5 space-y-4 animate-slide-up">
+      <div id="detail-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. BACKUP & RESTORE MODAL ==================== -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-lg font-extrabold text-slate-900">Phone Data Backup</h2>
+        <button onclick="closeBackupModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        All customer measurements and dates are saved safely inside this phone. Download a backup file anytime to keep an extra copy.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="exportNaapBackup()" class="py-3 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold">
+          ⬇ Download Backup
+        </button>
+        <label class="py-3 px-3 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold text-center cursor-pointer">
+          ⬆ Restore Backup
+          <input type="file" accept=".json" onchange="importNaapBackup(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. JAVASCRIPT LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'priya_taylor_naap_book_v1';
+
+    const MARATHI_FIELDS = [
+      { key: 'unchi', label: 'उंची' },
+      { key: 'chhati', label: 'छाती' },
+      { key: 'bahiLambi', label: 'बाही लांबी' },
+      { key: 'magchaGala', label: 'मागचा गळा' },
+      { key: 'pudchaGala', label: 'पुढचा गळा' },
+      { key: 'dandaGher', label: 'दंडघेर' },
+      { key: 'kambarGher', label: 'कंबरघेर' }
+    ];
+
+    let customers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatReadableDate(isoStr) {
+      if (!isoStr) return '';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function getMonthsAgoLabel(isoStr) {
+      if (!isoStr) return '';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const taken = new Date(y, m - 1, d);
+      const now = new Date();
+      const diffDays = Math.floor((now - taken) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) return 'आज घेतलेले (Today)';
+      if (diffDays === 1) return 'काल घेतलेले (Yesterday)';
+      if (diffDays < 30) return `${diffDays} दिवसांपूर्वी`;
+      const months = Math.floor(diffDays / 30);
+      return `${months} महिन्यांपूर्वी (${months} mo ago)`;
+    }
+
+    function enforcePureNumber(el) {
+      el.value = el.value.replace(/\D/g, '');
+    }
+
+    function buildMarathiInputs() {
+      const grid = document.getElementById('marathi-fields-grid');
+      grid.innerHTML = MARATHI_FIELDS.map(f => `
+        <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+          <label for="field-${f.key}" class="block text-sm font-extrabold text-slate-900">${f.label}</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" id="field-${f.key}" oninput="enforcePureNumber(this)" placeholder="0"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+      `).join('');
+    }
+
+    function openFormModal(record = null) {
+      document.getElementById('measurement-form').reset();
+
+      if (record) {
+        document.getElementById('form-modal-title').textContent = 'माप बदला (Edit Measurement)';
+        document.getElementById('edit-record-id').value = record.id;
+        document.getElementById('cust-name').value = record.name;
+        document.getElementById('design-notes').value = record.design || '';
+        document.getElementById('auto-date-preview').textContent =
+          `माप घेतल्याची तारीख: ${formatReadableDate(record.measuredDate)} (Updating today: ${formatReadableDate(getTodayISO())})`;
+
+        MARATHI_FIELDS.forEach(f => {
+          document.getElementById(`field-${f.key}`).value = String(record.measurements[f.key] || '').replace(/\D/g, '');
+        });
+      } else {
+        document.getElementById('form-modal-title').textContent = 'नवीन माप (New Measurement)';
+        document.getElementById('edit-record-id').value = '';
+        document.getElementById('auto-date-preview').textContent =
+          `माप तारीख (Auto Date): ${formatReadableDate(getTodayISO())}`;
+      }
+
+      document.getElementById('form-modal').classList.remove('hidden');
+    }
+
+    function closeFormModal() {
+      document.getElementById('form-modal').classList.add('hidden');
+    }
+
+    document.getElementById('measurement-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('cust-name').value.trim();
+      if (!name) return;
+
+      const measurements = {};
+      MARATHI_FIELDS.forEach(f => {
+        measurements[f.key] = document.getElementById(`field-${f.key}`).value.replace(/\D/g, '');
+      });
+
+      const editId = document.getElementById('edit-record-id').value;
+      const todayISO = getTodayISO();
+
+      const recordData = {
+        id: editId || 'NAAP-' + Date.now(),
+        name,
+        measurements,
+        design: document.getElementById('design-notes').value.trim(),
+        measuredDate: todayISO
+      };
+
+      if (editId) {
+        customers = customers.map(c => c.id === editId ? recordData : c);
+      } else {
+        customers.push(recordData);
+      }
+
+      saveCustomers();
+      closeFormModal();
+      renderCustomerList();
+    });
+
+    function deleteCustomer(id) {
+      if (confirm('हे माप कायमचे डिलीट करायचे का?')) {
+        customers = customers.filter(c => c.id !== id);
+        saveCustomers();
+        closeDetailModal();
+        renderCustomerList();
+      }
+    }
+
+    function saveCustomers() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      renderCustomerList();
+    }
+
+    function scrollToLetter(letter) {
+      const target = document.getElementById(`alpha-group-${letter}`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderCustomerList() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', query.length === 0);
+
+      const sorted = [...customers].sort((a, b) =>
+        a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
+      );
+
+      document.getElementById('total-customers-badge').textContent =
+        `${customers.length} Customer${customers.length === 1 ? '' : 's'} Saved (A–Z)`;
+
+      const filtered = query
+        ? sorted.filter(c => c.name.toLowerCase().includes(query))
+        : sorted;
+
+      const availableLetters = [...new Set(filtered.map(c => {
+        const ch = c.name.charAt(0).toUpperCase();
+        return /[A-Z]/.test(ch) ? ch : '#';
+      }))];
+
+      document.getElementById('alphabet-bar').innerHTML = availableLetters.map(letter => `
+        <button onclick="scrollToLetter('${letter}')"
+          class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 text-xs font-extrabold shrink-0 transition">
+          ${letter}
+        </button>
+      `).join('');
+
+      const container = document.getElementById('customer-list-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(c => {
+        const first = c.name.charAt(0).toUpperCase();
+        const groupKey = /[A-Z]/.test(first) ? first : '#';
+        if (!groups[groupKey]) groups[groupKey] = [];
+        groups[groupKey].push(c);
+      });
+
+      container.innerHTML = Object.entries(groups).map(([letter, list]) => `
+        <section id="alpha-group-${letter}" class="scroll-mt-36 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center">${letter}</span>
+            <div class="h-px flex-1 bg-slate-100"></div>
+          </div>
+
+          <div class="space-y-2">
+            ${list.map(c => `
+              <div onclick="openDetailModal('${c.id}')"
+                class="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-rose-400 active:scale-[0.99] shadow-2xs cursor-pointer transition space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-base font-extrabold text-slate-900">${escapeHTML(c.name)}</h3>
+                  <div class="text-right shrink-0">
+                    <span class="inline-block px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-800">
+                      📅 ${formatReadableDate(c.measuredDate)}
+                    </span>
+                    <div class="text-[10px] font-semibold text-slate-400 mt-0.5">${getMonthsAgoLabel(c.measuredDate)}</div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${c.measurements.chhati ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-bold text-slate-700">छाती: <strong>${escapeHTML(c.measurements.chhati)}</strong></span>` : ''}
+                  ${c.measurements.unchi ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-bold text-slate-700">उंची: <strong>${escapeHTML(c.measurements.unchi)}</strong></span>` : ''}
+                  ${c.measurements.bahiLambi ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-bold text-slate-700">बाही: <strong>${escapeHTML(c.measurements.bahiLambi)}</strong></span>` : ''}
+                  ${c.design ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-[11px] font-bold text-rose-700 truncate max-w-[180px]">✂ ${escapeHTML(c.design)}</span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+
+    function openDetailModal(id) {
+      const c = customers.find(item => item.id === id);
+      if (!c) return;
+
+      const sizeBoxes = MARATHI_FIELDS.map(f => {
+        const val = c.measurements[f.key];
+        return `
+          <div class="p-3 rounded-2xl border ${val ? 'border-slate-200 bg-slate-50' : 'border-slate-100 bg-slate-50/40'} flex items-center justify-between">
+            <span class="text-sm font-extrabold text-slate-700">${f.label}</span>
+            <span class="text-lg font-extrabold ${val ? 'text-slate-900' : 'text-slate-300'}">${val ? escapeHTML(val) : '—'}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('detail-modal-content').innerHTML = `
+        <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">${escapeHTML(c.name)}</h2>
+            <div class="mt-1">
+              <span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-amber-800">
+                📅 माप तारीख: ${formatReadableDate(c.measuredDate)} (${getMonthsAgoLabel(c.measuredDate)})
+              </span>
+            </div>
+          </div>
+          <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold shrink-0">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          ${sizeBoxes}
+        </div>
+
+        ${c.design ? `
+          <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-1">
+            <div class="text-xs font-extrabold text-rose-800">डिझाईन:</div>
+            <p class="text-sm font-semibold text-slate-800 whitespace-pre-line">${escapeHTML(c.design)}</p>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-3 gap-2 pt-2">
+          <button onclick="shareNaapOnWhatsApp('${c.id}')"
+            class="py-3 px-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold active:scale-95 transition">
+            WhatsApp Share
+          </button>
+          <button onclick="closeDetailModal(); openFormModal(customers.find(x => x.id === '${c.id}'))"
+            class="py-3 px-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 transition">
+            Edit माप
+          </button>
+          <button onclick="deleteCustomer('${c.id}')"
+            class="py-3 px-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold active:scale-95 transition">
+            Delete
+          </button>
+        </div>
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function shareNaapOnWhatsApp(id) {
+      const c = customers.find(item => item.id === id);
+      if (!c) return;
+
+      const lines = MARATHI_FIELDS
+        .filter(f => c.measurements[f.key])
+        .map(f => `• *${f.label}:* ${c.measurements[f.key]}`)
+        .join('\n');
+
+      const msg =
+`🧵 *PRIYA TAYLOR — माप पत्रक* 🧵
+
+👤 *नाव:* ${c.name}
+📅 *माप तारीख:* ${formatReadableDate(c.measuredDate)}
+
+📏 *माप:*
+${lines}
+${c.design ? `\n✂ *डिझाईन:* ${c.design}` : ''}`;
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function openBackupModal() {
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    function exportNaapBackup() {
+      const payload = {
+        app: 'Priya Taylor Naap Book',
+        exportedAt: new Date().toISOString(),
+        customers
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Priya_Taylor_Naap_Backup_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importNaapBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.customers)) {
+            customers = data.customers;
+            saveCustomers();
+            alert('Backup restored successfully!');
+            closeBackupModal();
+            renderCustomerList();
+          } else {
+            alert('Invalid backup file.');
+          }
+        } catch {
+          alert('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
+
+    buildMarathiInputs();
+    renderCustomerList();
+  </script>
+</body>
+</html>
